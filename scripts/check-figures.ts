@@ -5,7 +5,7 @@
 
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { SHOWERS, lunarEclipses, meteorShowers, moonPhases, oppositions, solarEclipses, sunCovered, sunReaches } from '../src/lib/ahead.ts'
+import { SHOWERS, fullMoonName, isSupermoon, lunarEclipses, meteorShowers, moonPhases, oppositions, solarEclipses, sunCovered, sunReaches } from '../src/lib/ahead.ts'
 import { clock, duration } from '../src/lib/format.ts'
 import { LOW, WELL, fists, moonLook, moonUp, night, nights, phaseName, sky, sunDepthNeeded } from '../src/lib/night.ts'
 import { placeNames } from '../src/lib/places.ts'
@@ -180,7 +180,7 @@ check('the sentences: Reading on November 10th, a full Moon, midsummer, and a sh
   // a spell of a few minutes doesn't count: Mercury on November 17th was in view for three
   assert.equal(sentences(RG1, 'Reading', '2026-11-17').groups[1].lines[4], 'Mercury: not in view tonight, too low while the sky is dark.')
   assert.ok(sentences(RG1, 'Reading', '2027-08-12').groups[2].lines.some((x) => x.endsWith('Looking at the Sun without proper protection is dangerous and should be avoided.')))
-  assert.ok(sentences(RG1, 'Reading', '2026-11-24').groups[2].lines.includes('Full Moon: today (November 24th).'))
+  assert.ok(sentences(RG1, 'Reading', '2026-11-24').groups[2].lines.some((l) => l.startsWith('Full Moon, known as the Beaver Moon: today (November 24th). It’s a supermoon')))
   for (const g of a.groups) for (const l of g.lines) assert.ok(!/undefined|NaN|null/.test(l), l)
 })
 
@@ -228,10 +228,24 @@ check('place names: Welsh in Wales, one name elsewhere, the English name kept fo
 
 check('Looking ahead shows 30 days, big showers three months and both eclipses; the rest is folded', () => {
   const g = sentences(RG1, 'Reading', '2026-11-10').groups
-  assert.deepEqual(g[2].lines.map((l) => l.split(':')[0]), ['Leonids meteor shower', 'Best mornings for Mercury', 'Full Moon', 'New Moon', 'Geminids meteor shower', 'Quadrantids meteor shower', 'Eclipse of the Sun'])
+  assert.deepEqual(g[2].lines.map((l) => l.split(':')[0]), ['Leonids meteor shower', 'Best mornings for Mercury', 'Full Moon, known as the Beaver Moon', 'New Moon', 'Geminids meteor shower', 'Full Moon, known as the Cold Moon', 'Quadrantids meteor shower', 'Full Moon, known as the Wolf Moon', 'Eclipse of the Sun'])
   assert.ok(g[3].lines.some((l) => l.startsWith('Eclipse of the Moon: January 12th 2028.'))) // 3% covered: under the fold
   assert.equal(g[3].lines[0].split(':')[0], 'Ursids meteor shower') // a small shower 42 days off
-  assert.equal(g[3].lines.length, 10)
+  assert.equal(g[3].lines.length, 11) // with the Snow Moon, a supermoon over three months off
+})
+
+check('supermoons: the published ones for 2024 to 2027, named, three months ahead', () => {
+  // EarthSky's lists (Fred Espenak's figures), and the BBC's for this winter
+  const found: string[] = []
+  for (const q of moonPhases(new Date('2024-01-01T00:00Z'), 4 * 50)) if (q.phase === 'Full Moon' && q.at < new Date('2028-01-01T00:00Z') && isSupermoon(q.at)) found.push(ukParts(q.at).date)
+  assert.deepEqual(found, ['2024-08-19', '2024-09-18', '2024-10-17', '2024-11-15', '2025-10-07', '2025-11-05', '2025-12-04', '2026-01-03', '2026-11-24', '2026-12-24', '2027-01-22', '2027-02-20'])
+  const names = ['2025-09-07', '2025-10-07', '2025-11-05', '2026-05-31', '2026-10-26', '2026-12-24', '2027-01-22', '2027-02-20']
+  const fulls = moonPhases(new Date('2025-08-01T00:00Z'), 4 * 20).filter((q) => q.phase === 'Full Moon')
+  assert.deepEqual(names.map((d) => fullMoonName(fulls.find((q) => ukParts(q.at).date === d)!.at)), ['the Corn Moon', 'the Harvest Moon', 'the Beaver Moon', 'a Blue Moon', 'the Hunter’s Moon', 'the Cold Moon', 'the Wolf Moon', 'the Snow Moon'])
+  const soon = aheadLines(RG1, '2026-12-06').soon.filter((l) => l.startsWith('Full Moon'))
+  assert.deepEqual(soon, ['Cold', 'Wolf', 'Snow'].map((n, i) => `Full Moon, known as the ${n} Moon: ${['December 24th', 'January 22nd', 'February 20th'][i]}. It’s a supermoon: the Moon is near its closest to Earth, so it looks a little bigger and brighter than usual.`))
+  // an ordinary full Moon keeps its short line
+  assert.ok(aheadLines(RG1, '2027-03-01').soon.includes('Full Moon: March 22nd.'))
 })
 
 check('a small meteor shower in a poor year goes under See more, even when near', () => {

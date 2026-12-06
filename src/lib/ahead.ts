@@ -3,7 +3,7 @@
 
 import {
   Body, Equator, Illumination, NextLocalSolarEclipse, SearchRiseSet, NextLunarEclipse, NextMoonQuarter, Observer, SearchLocalSolarEclipse,
-  GeoVector, RotateVector, Rotation_EQJ_ECL, SearchLunarEclipse, SearchMaxElongation, SearchMoonQuarter, SearchRelativeLongitude,
+  GeoMoon, GeoVector, NextLunarApsis, RotateVector, SearchLunarApsis, Seasons, AstroTime, Rotation_EQJ_ECL, SearchLunarEclipse, SearchMaxElongation, SearchMoonQuarter, SearchRelativeLongitude,
   SiderealTime, SphereFromVector,
 } from 'astronomy-engine'
 import { night, position, type Night } from './night.ts'
@@ -17,6 +17,42 @@ export function moonPhases(from: Date, count: number): { phase: string; at: Date
   let q = SearchMoonQuarter(from)
   for (let i = 0; i < count; i++) { out.push({ phase: QUARTERS[q.quarter], at: q.time.date }); q = NextMoonQuarter(q) }
   return out
+}
+
+/** Is the full Moon at `at` a supermoon? Richard Nolle's rule, as NASA and EarthSky use it: the
+ *  Moon is within 90% of its closest approach, i.e. no further than the nearest perigee plus a tenth
+ *  of the way to the furthest apogee, among the four turning points around that full Moon. Gives the
+ *  same supermoons as EarthSky's lists (Fred Espenak's figures) for 2024 to 2027 (checked December
+ *  6th 2026). */
+export function isSupermoon(at: Date): boolean {
+  const t = new AstroTime(at), km = GeoMoon(t).Length() * 149_597_870.7
+  let a = SearchLunarApsis(t.AddDays(-20))
+  const near: number[] = [], far: number[] = []
+  for (let i = 0; i < 4; i++) { (a.kind === 0 ? near : far).push(a.dist_km); a = NextLunarApsis(a) }
+  const peri = Math.min(...near), apo = Math.max(...far)
+  return km <= peri + 0.1 * (apo - peri)
+}
+
+const MOON_NAMES = ['Wolf', 'Snow', 'Worm', 'Pink', 'Flower', 'Strawberry', 'Buck', 'Sturgeon', 'Corn', 'Hunter’s', 'Beaver', 'Cold']
+
+/** The full Moon's traditional name (North American, from the Old Farmer's Almanac), by its UK
+ *  date. The Harvest Moon is the full Moon nearest the September equinox, in September or October;
+ *  otherwise September's is the Corn Moon and October's the Hunter's Moon (as the Almanac and NASA
+ *  named 2025's: Corn, Harvest, Beaver). A second full Moon in one calendar month is a Blue Moon.
+ *  Returned with its article: "the Wolf Moon", "a Blue Moon". */
+export function fullMoonName(at: Date): string {
+  const DAY = 86_400_000, date = ukParts(at).date, month = Number(date.slice(5, 7))
+  const fulls = moonPhases(new Date(at.getTime() - 40 * DAY), 12).filter((q) => q.phase === 'Full Moon').map((q) => q.at)
+  const prev = fulls.find((d) => at.getTime() - d.getTime() > 3 * DAY && at.getTime() - d.getTime() < 40 * DAY)
+  if (prev && ukParts(prev).date.slice(0, 7) === date.slice(0, 7)) return 'a Blue Moon'
+  if (month === 9 || month === 10) {
+    const equinox = Seasons(Number(date.slice(0, 4))).sep_equinox.date.getTime()
+    const otherMonth = month === 9 ? '10' : '09'
+    const other = fulls.find((d) => ukParts(d).date.slice(5, 7) === otherMonth && Math.abs(d.getTime() - at.getTime()) < 40 * DAY)
+    const mine = Math.abs(at.getTime() - equinox), theirs = other ? Math.abs(other.getTime() - equinox) : Infinity
+    if (mine < theirs) return 'the Harvest Moon'
+  }
+  return `the ${MOON_NAMES[month - 1]} Moon`
 }
 
 /** Eclipses of the Moon with the Moon above the horizon at the peak. Faint ("penumbral") ones,

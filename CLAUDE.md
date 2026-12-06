@@ -52,6 +52,20 @@ Key points:
 
 ## Log
 
+### December 6th 2026: supermoons, named, in "Looking ahead" (branch `claude/lucid-goldberg-m4gmod`, not merged; Claude Code)
+
+**John** (from a BBC article on this winter's three supermoons): name each supermoon and add "It’s a supermoon: the Moon is near
+its closest to Earth, so it looks a little bigger and brighter than usual."; show them three months ahead; "Wolf Moon", not
+"Super Wolf Moon". **What:** `isSupermoon()` in `ahead.ts` (Nolle's 90% rule, against the nearest perigee and furthest apogee of
+the four turning points round each full Moon); `fullMoonName()` (the Almanac's names; Harvest nearest the September equinox, else
+Corn and Hunter's; a second full Moon in a calendar month is a Blue Moon). `aheadLines()`: every supermoon within a year, shown
+three months ahead (as the big showers), the rest under See more; the next ordinary full Moon keeps "Full Moon: March 22nd."
+**Checked against sources:** the supermoons for 2024 to 2027 match EarthSky's lists (Fred Espenak's figures); 2025's names match the
+Almanac and NASA (Corn, Harvest, Beaver). Known difference: October 31st 2020 reads "a Blue Moon" where the Almanac also called it
+the Hunter's Moon. **Verified:** `npm run check` (26, exit code read; new check), typecheck, lint, build; Chromium at 1200px,
+390px and 844 by 390 with touch, `#RG4` today: Cold, Wolf and Snow Moons listed, no errors, no sideways scrolling.
+**Open:** whether every full Moon (not only supermoons) should be named.
+
 ### November 27th 2026: a Home Screen icon, short name and manifest; live (`main`; Claude Code)
 
 A Home Screen icon (`public/apple-touch-icon.png`, drawn from the favicon, John's choice, made in clockwheel's `design/home-icons/`), the short name and a web app manifest (start "/"), so "Add to Home Screen" on an iPhone offers the short name and opens the front page (house style §7; tried first on Trainchecker). Checks and build clean. Not checked: a real iPhone.

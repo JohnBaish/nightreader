@@ -2,7 +2,7 @@
 // John can read and reword them in the sentence sheet before any page is built. The wording
 // is draft until he agrees it.
 
-import { elongations, lunarEclipses, meteorShowers, moonPhases, oppositions, solarEclipses, type Shower } from './ahead.ts'
+import { elongations, fullMoonName, isSupermoon, lunarEclipses, meteorShowers, moonPhases, oppositions, solarEclipses, type Shower } from './ahead.ts'
 import { clock, compassPoint, duration, longDate, ordinal } from './format.ts'
 import { fists, moonLook, night, phaseName, sky, type InView, type Night, type Span } from './night.ts'
 import { dayFigures, type Place } from './sun.ts'
@@ -162,12 +162,22 @@ export function showerVerdict(m: Pick<Shower, 'night' | 'upMs' | 'freeMs'>): str
 export const SMALL_ECLIPSE = 0.15
 export const SOON_DAYS = 30, BIG_SHOWER_DAYS = 92, BIG_SHOWER_PER_HOUR = 50
 
+/** A full Moon that's a supermoon, with its traditional name (John, December 6th 2026). */
+export function supermoonLine(at: Date, date: string): string {
+  return `Full Moon, known as ${fullMoonName(at)}: ${onDay(ukDate(at), date)}. It’s a supermoon: the Moon is near its closest to Earth, so it looks a little bigger and brighter than usual.`
+}
+
 /** Looking ahead, in date order: what shows at once, and what is folded away. */
 export function aheadLines(place: Place, date: string): { soon: string[]; later: string[] } {
   const from = dayFigures(place, date).noon, until = new Date(from.getTime() + 370 * 86_400_000)
   const out: { at: Date; line: string; always?: boolean; days?: number; eclipse?: boolean }[] = []
   const seen = new Set<string>()
-  for (const q of moonPhases(from, 8)) if ((q.phase === 'New Moon' || q.phase === 'Full Moon') && !seen.has(q.phase)) { seen.add(q.phase); out.push({ at: q.at, line: `${q.phase}: ${onDay(ukDate(q.at), date)}.` }) }
+  for (const q of moonPhases(from, 8)) if ((q.phase === 'New Moon' || q.phase === 'Full Moon') && !seen.has(q.phase)) {
+    seen.add(q.phase)
+    if (!(q.phase === 'Full Moon' && isSupermoon(q.at))) out.push({ at: q.at, line: `${q.phase}: ${onDay(ukDate(q.at), date)}.` })
+  }
+  // supermoons, with their names, three months ahead and under the fold for the rest of the year (John, December 6th 2026)
+  for (const q of moonPhases(from, 52)) if (q.phase === 'Full Moon' && q.at < until && isSupermoon(q.at)) out.push({ at: q.at, days: BIG_SHOWER_DAYS, line: supermoonLine(q.at, date) })
   const SAFE = 'Looking at the Sun without proper protection is dangerous and should be avoided.'
   for (const e of solarEclipses(place, from, 1)) {
     // the Sun setting or rising part-way through (John, November 11th 2026)
