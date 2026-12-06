@@ -243,9 +243,12 @@ check('supermoons: the published ones for 2024 to 2027, named, three months ahea
   const fulls = moonPhases(new Date('2025-08-01T00:00Z'), 4 * 20).filter((q) => q.phase === 'Full Moon')
   assert.deepEqual(names.map((d) => fullMoonName(fulls.find((q) => ukParts(q.at).date === d)!.at)), ['the Corn Moon', 'the Harvest Moon', 'the Beaver Moon', 'a Blue Moon', 'the Hunter’s Moon', 'the Cold Moon', 'the Wolf Moon', 'the Snow Moon'])
   const soon = aheadLines(RG1, '2026-12-06').soon.filter((l) => l.startsWith('Full Moon'))
-  assert.deepEqual(soon, ['Cold', 'Wolf', 'Snow'].map((n, i) => `Full Moon, known as the ${n} Moon: ${['December 24th', 'January 22nd', 'February 20th'][i]}. It’s a supermoon: the Moon is near its closest to Earth, so it looks a little bigger and brighter than usual.`))
-  // an ordinary full Moon keeps its short line
-  assert.ok(aheadLines(RG1, '2027-03-01').soon.includes('Full Moon: March 22nd.'))
+  assert.deepEqual(soon, [
+    'Full Moon, known as the Cold Moon: December 24th. It’s a supermoon: the Moon is near its closest to Earth, so it looks a little bigger and brighter than usual.',
+    'Full Moon, known as the Wolf Moon: January 22nd. It’s a supermoon.', 'Full Moon, known as the Snow Moon: February 20th. It’s a supermoon.'])
+  // a Blue Moon three months ahead, explained
+  assert.ok(aheadLines(RG1, '2026-03-10').soon.includes('Full Moon, known as a Blue Moon: May 31st. A Blue Moon is a second full Moon in one calendar month, which happens about every two or three years.'))
+  assert.ok(aheadLines(RG1, '2027-03-01').soon.includes('Full Moon, known as the Worm Moon: March 22nd.'))
 })
 
 check('a small meteor shower in a poor year goes under See more, even when near', () => {

@@ -52,7 +52,7 @@ Key points:
 
 ## Log
 
-### December 6th 2026: supermoons, named, in "Looking ahead" (branch `claude/lucid-goldberg-m4gmod`, not merged; Claude Code)
+### December 6th 2026: full Moons named, supermoons and Blue Moons in "Looking ahead"; live (`main`; Claude Code)
 
 **John** (from a BBC article on this winter's three supermoons): name each supermoon and add "It’s a supermoon: the Moon is near
 its closest to Earth, so it looks a little bigger and brighter than usual."; show them three months ahead; "Wolf Moon", not
@@ -64,7 +64,11 @@ three months ahead (as the big showers), the rest under See more; the next ordin
 Almanac and NASA (Corn, Harvest, Beaver). Known difference: October 31st 2020 reads "a Blue Moon" where the Almanac also called it
 the Hunter's Moon. **Verified:** `npm run check` (26, exit code read; new check), typecheck, lint, build; Chromium at 1200px,
 390px and 844 by 390 with touch, `#RG4` today: Cold, Wolf and Snow Moons listed, no errors, no sideways scrolling.
-**Open:** whether every full Moon (not only supermoons) should be named.
+**Then (John, same day):** every full Moon named ("Full Moon, known as the Worm Moon: March 22nd."); Blue Moons three months
+ahead too, the first explained ("A Blue Moon is a second full Moon in one calendar month, which happens about every two or three
+years.", Claude's draft; seven in 2009 to 2026 by the code, so roughly every 2.4 years); only the first supermoon on the list gets
+the full sentence, later ones "It’s a supermoon." Checks (26) and the three browser sizes again: no errors, no sideways scrolling.
+Merged to `main` at John's word.
 
 ### November 27th 2026: a Home Screen icon, short name and manifest; live (`main`; Claude Code)
 

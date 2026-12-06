@@ -162,22 +162,28 @@ export function showerVerdict(m: Pick<Shower, 'night' | 'upMs' | 'freeMs'>): str
 export const SMALL_ECLIPSE = 0.15
 export const SOON_DAYS = 30, BIG_SHOWER_DAYS = 92, BIG_SHOWER_PER_HOUR = 50
 
-/** A full Moon that's a supermoon, with its traditional name (John, December 6th 2026). */
-export function supermoonLine(at: Date, date: string): string {
-  return `Full Moon, known as ${fullMoonName(at)}: ${onDay(ukDate(at), date)}. It’s a supermoon: the Moon is near its closest to Earth, so it looks a little bigger and brighter than usual.`
-}
+/** The sentences after a full Moon's line: the first supermoon and the first Blue Moon on the list
+ *  are explained; later ones just say "It’s a supermoon." (John, December 6th 2026). */
+export const SUPERMOON_WHY = 'It’s a supermoon: the Moon is near its closest to Earth, so it looks a little bigger and brighter than usual.'
+export const BLUE_MOON_WHY = 'A Blue Moon is a second full Moon in one calendar month, which happens about every two or three years.'
 
 /** Looking ahead, in date order: what shows at once, and what is folded away. */
 export function aheadLines(place: Place, date: string): { soon: string[]; later: string[] } {
   const from = dayFigures(place, date).noon, until = new Date(from.getTime() + 370 * 86_400_000)
-  const out: { at: Date; line: string; always?: boolean; days?: number; eclipse?: boolean }[] = []
+  const out: { at: Date; line: string; always?: boolean; days?: number; eclipse?: boolean; sup?: boolean; blue?: boolean }[] = []
   const seen = new Set<string>()
   for (const q of moonPhases(from, 8)) if ((q.phase === 'New Moon' || q.phase === 'Full Moon') && !seen.has(q.phase)) {
     seen.add(q.phase)
-    if (!(q.phase === 'Full Moon' && isSupermoon(q.at))) out.push({ at: q.at, line: `${q.phase}: ${onDay(ukDate(q.at), date)}.` })
+    if (q.phase === 'New Moon') out.push({ at: q.at, line: `New Moon: ${onDay(ukDate(q.at), date)}.` })
   }
-  // supermoons, with their names, three months ahead and under the fold for the rest of the year (John, December 6th 2026)
-  for (const q of moonPhases(from, 52)) if (q.phase === 'Full Moon' && q.at < until && isSupermoon(q.at)) out.push({ at: q.at, days: BIG_SHOWER_DAYS, line: supermoonLine(q.at, date) })
+  // every full Moon named; the next one always, and supermoons and Blue Moons three months ahead, the
+  // rest of the year under the fold (John, December 6th 2026)
+  let firstFull = true
+  for (const q of moonPhases(from, 52)) if (q.phase === 'Full Moon' && q.at < until) {
+    const name = fullMoonName(q.at), sup = isSupermoon(q.at), blue = name === 'a Blue Moon'
+    if (firstFull || sup || blue) out.push({ at: q.at, days: firstFull ? SOON_DAYS : BIG_SHOWER_DAYS, line: `Full Moon, known as ${name}: ${onDay(ukDate(q.at), date)}.`, sup, blue })
+    firstFull = false
+  }
   const SAFE = 'Looking at the Sun without proper protection is dangerous and should be avoided.'
   for (const e of solarEclipses(place, from, 1)) {
     // the Sun setting or rising part-way through (John, November 11th 2026)
@@ -199,7 +205,13 @@ export function aheadLines(place: Place, date: string): { soon: string[]; later:
   for (const m of showers) out.push({ at: m.peak, days: m.perHour >= BIG_SHOWER_PER_HOUR ? BIG_SHOWER_DAYS : showerVerdict(m).startsWith('a poor year') ? -1 : SOON_DAYS, line: `${m.name} meteor shower: ${m.night.date === date ? 'best tonight' : `best on the night of ${dayIn(m.night.date, date)}`}. ${up(showerVerdict(m))}.` })
   out.sort((a, b) => a.at.getTime() - b.at.getTime())
   const soon = (o: (typeof out)[number]) => o.always || o.at.getTime() - from.getTime() <= (o.days ?? SOON_DAYS) * 86_400_000
-  return { soon: out.filter(soon).map((o) => o.line), later: out.filter((o) => !soon(o) && (o.eclipse || o.at < until)).map((o) => o.line) }
+  const shown = out.filter(soon), folded = out.filter((o) => !soon(o) && (o.eclipse || o.at < until))
+  let supSaid = false, blueSaid = false
+  for (const o of [...shown, ...folded]) {
+    if (o.blue) { o.line += ` ${blueSaid ? 'It’s a Blue Moon.' : BLUE_MOON_WHY}`; blueSaid = true }
+    if (o.sup) { o.line += ` ${supSaid ? 'It’s a supermoon.' : SUPERMOON_WHY}`; supSaid = true }
+  }
+  return { soon: shown.map((o) => o.line), later: folded.map((o) => o.line) }
 }
 
 /** Every group for a place and the night that starts on `date`. */
